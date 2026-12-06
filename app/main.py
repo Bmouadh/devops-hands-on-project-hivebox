@@ -1,6 +1,11 @@
 import os
 from dotenv import load_dotenv
+from fastapi import FastAPI
+import sensebox
 
+app = FastAPI()
+
+@app.get("/version")
 def version():
     """
     Returns the version of the hivebox application.
@@ -12,15 +17,26 @@ def version():
 
     # Retrieve the application version from environment variables
     app_version = os.getenv("APP_VERSION")
-    return app_version
+    return {"version": app_version}
 
-def main():
+@app.get("/temperature")
+def get_average_temperature():
     """
-    Main function for the hivebox application.
-    This function serves as the entry point for the application.
+    Return current average temperature based on all senseBox data
+    This function retrieves the temperature information from senseBox data.
     """
-    print(f"Hello from hivebox! Version: {version()}")
+    sense_boxes = sensebox.get_sensebox_ids()
+    temperatures: list[float] = []
 
+    for sensebox_id in sense_boxes:
+        sensors_data = sensebox.get_sensors_data(sensebox_id)
+        for sensor in sensors_data:
+            if sensor.get("unit") != "°C":
+                continue
+            measurement = sensor.get("lastMeasurement")
+            if measurement is not None:
+                temperatures.append(float(measurement["value"]))
 
-if __name__ == "__main__":
-    main()
+    average_temperature = sum(temperatures) / len(temperatures) if temperatures else None
+    return {"average_temperature": round(average_temperature, 2)
+        if average_temperature is not None else None}
