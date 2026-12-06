@@ -50,12 +50,16 @@ Here is a pre-start checklist:
 
 ---
 
+## Prerequisits
+
+- [UV](https://docs.astral.sh/uv/)
+
 ## Implementation
 
 ### Build the container
 
 ```bash
-docker build -t hivebox:latest -n hivebox  .
+docker buildx build -t hivebox:latest -n hivebox  .
 ```
 
 ### Start the container
@@ -64,8 +68,20 @@ docker build -t hivebox:latest -n hivebox  .
 docker run -d --name hivebox hivebox:latest
 ```
 
+> Or just run ```docker compose up --build```
+
+### For API documentation
+
+Open the browser on the localhost port 8000 ```http://localhost:8000/docs```
+
 ### Check the log of the container
 
 ```bash
 docker logs -f hivebox
+```
+
+## Testing
+
+```bash
+uv run -m unittest discover -s tests -v
 ```
