@@ -1,0 +1,8 @@
+services:
+  hivebox:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_VERSION=v0.0.1
+      - SenseBoxIDs=["5a1070859fd3c200116ac882", "65760be9d3ad8f0008715bf8", "5e09fc4117c51e001abf5548"]
