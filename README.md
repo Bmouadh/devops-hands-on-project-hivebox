@@ -126,3 +126,19 @@ and a Semgrep scan of the code for pushes and pull requests targeting `main`.
 The Semgrep scan checks the Python application and tests with the `p/python`
 ruleset and requires no account or token. A failed Semgrep or Terrascan scan
 fails the workflow.
+
+## Continuous delivery
+
+Push a semantic version tag to build and publish the Docker image to GitHub
+Container Registry (GHCR):
+
+```bash
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+The release workflow publishes
+`ghcr.io/bmouadh/devops-hands-on-project-hivebox` with `1.2.3`, `1.2`, `1`,
+and `latest` tags. It uses the repository's `GITHUB_TOKEN`; no separate
+registry credentials are required. The repository must allow GitHub Actions
+to write packages.
