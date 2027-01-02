@@ -1,11 +1,14 @@
 [project]
 name = "hivebox"
 version = "0.1.0"
-description = "Add your description here"
+description = "The goal of this project is to build a scalable RESTful API around openSenseMap but customized to help beekeepers with their chores. "
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]>=0.162.4",
+    "prometheus-client>=0.27.0",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
 ]
 
 [dependency-groups]

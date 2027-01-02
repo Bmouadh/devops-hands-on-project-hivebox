@@ -1,0 +1,89 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hivebox
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hivebox
+  namespace: hivebox
+  labels:
+    app: hivebox
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hivebox
+  template:
+    metadata:
+      labels:
+        app: hivebox
+    spec:
+      containers:
+        - name: hivebox
+          image: hivebox:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          env:
+            - name: APP_VERSION
+              value: "v0.0.1"
+            - name: SenseBoxIDs
+              value: '["5a1070859fd3c200116ac882", "65760be9d3ad8f0008715bf8", "5e09fc4117c51e001abf5548"]'
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hivebox
+  namespace: hivebox
+spec:
+  selector:
+    app: hivebox
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: hivebox
+  namespace: hivebox
+spec:
+  gatewayClassName: nginx
+  listeners:
+    - name: http
+      hostname: hivebox.local
+      port: 80
+      protocol: HTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hivebox
+  namespace: hivebox
+spec:
+  parentRefs:
+    - name: hivebox
+      sectionName: http
+  hostnames:
+    - hivebox.local
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: hivebox
+          port: 8000

@@ -80,8 +80,65 @@ Open the browser on the localhost port 8000 ```http://localhost:8000/docs```
 docker logs -f hivebox
 ```
 
+### Run on KIND with Gateway API
+
+Requires Docker, KIND, kubectl, and Helm 3.
+
+Create a KIND cluster with host ports 80 and 443 mapped to the NodePorts used
+by the NGINX Gateway Fabric data plane:
+
+```bash
+kind create cluster --name hivebox --config kind-config.yaml
+```
+
+Install the Gateway API standard CRDs and NGINX Gateway Fabric:
+
+```bash
+kubectl kustomize "https://github.com/nginx/nginx-gateway-fabric/config/crd/gateway-api/standard?ref=v2.9.2" | kubectl apply -f -
+helm install ngf oci://ghcr.io/nginx/charts/nginx-gateway-fabric --version 2.9.2 --create-namespace --namespace nginx-gateway --set nginx.service.type=NodePort --set-json 'nginx.service.nodePorts=[{"port":30080,"listenerPort":80},{"port":30443,"listenerPort":443}]' --wait --timeout 5m
+```
+
+Build the application image, load it into the cluster, and apply the manifests:
+
+```bash
+docker build -t hivebox:latest .
+kind load docker-image hivebox:latest --name hivebox
+kubectl apply -f k8s/hivebox.yaml
+```
+
+The `Gateway` and `HTTPRoute` expose the app at `hivebox.local`. Add
+`127.0.0.1 hivebox.local` to your hosts file
+(`C:\Windows\System32\drivers\etc\hosts` on Windows), then open
+`http://hivebox.local/` or `http://hivebox.local/version`. This example
+configures HTTP only; HTTPS needs a TLS listener and certificate.
+
 ## Testing
 
 ```bash
 uv run -m unittest discover -s tests -v
 ```
+
+## Continuous integration
+
+The GitHub Actions workflow runs Dockerfile and Python linting, integration
+tests, a Docker image build, and a Terrascan scan of the Kubernetes manifests
+and a Semgrep scan of the code for pushes and pull requests targeting `main`.
+The Semgrep scan checks the Python application and tests with the `p/python`
+ruleset and requires no account or token. A failed Semgrep or Terrascan scan
+fails the workflow.
+
+## Continuous delivery
+
+Push a semantic version tag to build and publish the Docker image to GitHub
+Container Registry (GHCR):
+
+```bash
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+The release workflow publishes
+`ghcr.io/bmouadh/devops-hands-on-project-hivebox` with `1.2.3`, `1.2`, `1`,
+and `latest` tags. It uses the repository's `GITHUB_TOKEN`; no separate
+registry credentials are required. The repository must allow GitHub Actions
+to write packages.
