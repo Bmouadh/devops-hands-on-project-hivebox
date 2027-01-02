@@ -117,3 +117,12 @@ configures HTTP only; HTTPS needs a TLS listener and certificate.
 ```bash
 uv run -m unittest discover -s tests -v
 ```
+
+## Continuous integration
+
+The GitHub Actions workflow runs Dockerfile and Python linting, integration
+tests, a Docker image build, and a Terrascan scan of the Kubernetes manifests
+and a Semgrep scan of the code for pushes and pull requests targeting `main`.
+The Semgrep scan checks the Python application and tests with the `p/python`
+ruleset and requires no account or token. A failed Semgrep or Terrascan scan
+fails the workflow.
