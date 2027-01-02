@@ -3,8 +3,10 @@ import os
 import sensebox
 from dotenv import load_dotenv
 from fastapi import FastAPI
+from fastapi.responses import Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
-app = FastAPI()
+app = FastAPI(docs_url="/")
 
 @app.get("/version")
 def version():
@@ -39,5 +41,29 @@ def get_average_temperature():
                 temperatures.append(float(measurement["value"]))
 
     average_temperature = sum(temperatures) / len(temperatures) if temperatures else None
-    return {"average_temperature": round(average_temperature, 2)
-        if average_temperature is not None else None}
+
+    if average_temperature is None:
+        status = "No Data"
+    elif average_temperature < 10:
+        status = "Too Cold"
+    elif average_temperature <= 36:
+        status = "Good"
+    else:
+        status = "Too Hot"
+
+    return {
+        "average_temperature": (
+            round(average_temperature, 2)
+            if average_temperature is not None
+            else None
+        ),
+        "status": status,
+    }
+
+@app.get('/metrics')
+def get_metrics():
+    """
+    Returns default Prometheus metrics about the app.
+    """
+    metrics_data = generate_latest()
+    return Response(content=metrics_data, media_type=CONTENT_TYPE_LATEST)

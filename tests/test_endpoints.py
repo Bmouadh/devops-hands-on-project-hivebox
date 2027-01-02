@@ -67,7 +67,7 @@ class TestEndpoints(unittest.TestCase):
             response = self.client.get("/temperature")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"average_temperature": 15.0})
+        self.assertEqual(response.json(), {"average_temperature": 15.0, "status": "Good"})
         get_sensors_data.assert_has_calls([call("box-1"), call("box-2")])
 
     def test_temperature_returns_none_when_no_measurements_are_available(self):
@@ -87,7 +87,7 @@ class TestEndpoints(unittest.TestCase):
             response = self.client.get("/temperature")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"average_temperature": None})
+        self.assertEqual(response.json(), {"average_temperature": None, "status": "No Data"})
 
 
 if __name__ == "__main__":
