@@ -80,6 +80,38 @@ Open the browser on the localhost port 8000 ```http://localhost:8000/docs```
 docker logs -f hivebox
 ```
 
+### Run on KIND with Gateway API
+
+Requires Docker, KIND, kubectl, and Helm 3.
+
+Create a KIND cluster with host ports 80 and 443 mapped to the NodePorts used
+by the NGINX Gateway Fabric data plane:
+
+```bash
+kind create cluster --name hivebox --config kind-config.yaml
+```
+
+Install the Gateway API standard CRDs and NGINX Gateway Fabric:
+
+```bash
+kubectl kustomize "https://github.com/nginx/nginx-gateway-fabric/config/crd/gateway-api/standard?ref=v2.9.2" | kubectl apply -f -
+helm install ngf oci://ghcr.io/nginx/charts/nginx-gateway-fabric --version 2.9.2 --create-namespace --namespace nginx-gateway --set nginx.service.type=NodePort --set-json 'nginx.service.nodePorts=[{"port":30080,"listenerPort":80},{"port":30443,"listenerPort":443}]' --wait --timeout 5m
+```
+
+Build the application image, load it into the cluster, and apply the manifests:
+
+```bash
+docker build -t hivebox:latest .
+kind load docker-image hivebox:latest --name hivebox
+kubectl apply -f k8s/hivebox.yaml
+```
+
+The `Gateway` and `HTTPRoute` expose the app at `hivebox.local`. Add
+`127.0.0.1 hivebox.local` to your hosts file
+(`C:\Windows\System32\drivers\etc\hosts` on Windows), then open
+`http://hivebox.local/` or `http://hivebox.local/version`. This example
+configures HTTP only; HTTPS needs a TLS listener and certificate.
+
 ## Testing
 
 ```bash
